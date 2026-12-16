@@ -16,8 +16,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system
 .wrap{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 header{padding-top:calc(18px + env(safe-area-inset-top))}
 h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 14px}
-.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.quick a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--accent);color:var(--on);font-weight:650;text-decoration:none}
 .bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 0 10px;margin-top:calc(0px - env(safe-area-inset-top))}
 input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;width:100%;padding:0 12px}
 input::placeholder{color:var(--dim);opacity:1}
@@ -26,23 +24,12 @@ select{text-overflow:ellipsis;padding:0 8px}
 #count{color:var(--dim);font-size:14px;margin:4px 0 10px}
 ul{list-style:none;margin:0;padding:0}
 #list>li{background:var(--card);border-radius:14px;margin-bottom:8px;overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 84px}
-.row{display:flex;align-items:stretch}
-.blog{flex:1;min-width:0;display:flex;gap:12px;align-items:center;padding:12px;color:inherit;text-decoration:none}
-.blog:active,.song>a:first-child:active{background:var(--line)}
+.blog{display:flex;gap:12px;align-items:center;padding:12px;color:inherit;text-decoration:none}
+.blog:active{background:var(--line)}
 img,.ph{width:60px;height:60px;border-radius:8px;object-fit:cover;background:var(--line);flex:none}
 .txt{min-width:0}
 .name{font-weight:650;font-size:17px;overflow-wrap:anywhere}
 .meta,.tags{color:var(--dim);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.more{flex:none;min-width:72px;border:0;border-left:1px solid var(--line);background:none;color:var(--accent);font:600 14px/1 inherit;font-family:inherit;padding:0 10px}
-.songs{border-top:1px solid var(--line);padding:4px 0}
-.song{display:flex;align-items:center}
-.song>a:first-child{flex:1;min-width:0;display:flex;gap:10px;align-items:center;padding:7px 4px 7px 12px;color:inherit;text-decoration:none}
-.song img,.song .ph{width:44px;height:44px;border-radius:6px}
-.t{font-size:15px;font-weight:550;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.a{font-size:14px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.song .alt{flex:none;min-height:44px;display:flex;align-items:center;padding:0 8px;font-size:13px;font-weight:600;color:var(--accent);text-decoration:none}
-.song .alt:last-child{padding-right:14px}
-.note{color:var(--dim);padding:12px;margin:0;font-size:15px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 footer{color:var(--dim);font-size:13px;margin-top:20px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -52,10 +39,6 @@ footer{color:var(--dim);font-size:13px;margin-top:20px}
 <div class="wrap">
 <header>
   <h1>Music blogs</h1>
-  <nav class="quick" aria-label="Open in Hype Machine">
-    <a href="https://hypem.com/latest">Latest songs</a>
-    <a href="https://hypem.com/popular">Popular songs</a>
-  </nav>
 </header>
 <div class="bar">
   <label class="vh" for="q">Search blogs</label>
@@ -64,9 +47,9 @@ footer{color:var(--dim);font-size:13px;margin-top:20px}
     <select id="genre" aria-label="Genre"><option value="">Genre</option></select>
     <select id="country" aria-label="Country"><option value="">Country</option></select>
     <select id="sort" aria-label="Sort">
-      <option value="last">Newest</option>
+      <option value="id">New blogs</option>
+      <option value="last">New posts</option>
       <option value="followers">Followed</option>
-      <option value="tracks">Songs</option>
       <option value="name">A to Z</option>
     </select>
   </div>
@@ -79,7 +62,6 @@ footer{color:var(--dim);font-size:13px;margin-top:20px}
 "use strict";
 const $ = id => document.getElementById(id);
 const FILTERS = ["genre", "country", "sort"];
-const songs = new Map();
 let blogs = [];
 
 function el(tag, props, ...kids) {
@@ -102,51 +84,15 @@ function ago(t) {
   if (d < 365) return `Posted ${Math.floor(d / 30)}mo ago`;
   return `Posted ${Math.floor(d / 365)}y ago`;
 }
-// Blog pages are the links the Hype Machine app accepts; song pages are not.
+// The Hype Machine app opens links to blog pages.
 const appLink = b => `https://hypem.com/site/${b.slug}/${b.id}`;
 
-function songRow(b, s) {
-  const q = encodeURIComponent(`${s.artist || ""} ${s.title || ""}`);
-  const li = el("li", { className: "song" },
-    el("a", { href: appLink(b) }, picture(s.thumb_url || ""),
-      el("span", { className: "txt" },
-        el("div", { className: "t", textContent: s.title || "Untitled" }),
-        el("div", { className: "a", textContent: s.artist || "Unknown artist" }))));
-  const on = s.rel_tracks || [];
-  if (on.includes("sp")) li.append(el("a", { className: "alt", href: `https://open.spotify.com/search/${q}`, textContent: "Spotify", ariaLabel: `Search Spotify for ${s.title}` }));
-  if (on.includes("am")) li.append(el("a", { className: "alt", href: `https://music.apple.com/us/search?term=${q}`, textContent: "Apple", ariaLabel: `Search Apple Music for ${s.title}` }));
-  return li;
-}
-async function toggle(b, li, btn) {
-  const open = li.querySelector(".songs");
-  btn.setAttribute("aria-expanded", String(!open));
-  btn.textContent = open ? "Songs" : "Close";
-  if (open) return open.remove();
-  const box = el("ul", { className: "songs" }, el("li", { className: "note", textContent: "Loading songs" }));
-  li.append(box);
-  try {
-    if (!songs.has(b.id)) {
-      const r = await fetch(`https://api.hypem.com/v2/blogs/${b.id}/tracks?page=1&count=12`);
-      if (!r.ok) throw new Error(r.status);
-      songs.set(b.id, await r.json());
-    }
-    const rows = songs.get(b.id).map(s => songRow(b, s));
-    box.replaceChildren(...(rows.length ? rows : [el("li", { className: "note", textContent: "No recent songs listed. Tap the blog to see it in the app." })]));
-  } catch {
-    box.replaceChildren(el("li", { className: "note", textContent: "Songs didn't load. Close this and try again." }));
-  }
-}
 function row(b) {
-  const btn = el("button", { className: "more", type: "button", textContent: "Songs", ariaExpanded: "false", ariaLabel: `Songs from ${b.name}` });
-  const li = el("li", {}, el("div", { className: "row" },
-    el("a", { className: "blog", href: appLink(b) }, picture(b.image),
-      el("span", { className: "txt" },
-        el("div", { className: "name", textContent: b.name }),
-        el("div", { className: "meta", textContent: [ago(b.last), `${b.tracks.toLocaleString()} ${b.tracks === 1 ? "song" : "songs"}`, b.country].filter(Boolean).join(" · ") }),
-        b.genres.length ? el("div", { className: "tags", textContent: b.genres.slice(0, 5).join(", ") }) : "")),
-    btn));
-  btn.onclick = () => toggle(b, li, btn);
-  return li;
+  return el("li", {}, el("a", { className: "blog", href: appLink(b) }, picture(b.image),
+    el("span", { className: "txt" },
+      el("div", { className: "name", textContent: b.name }),
+      el("div", { className: "meta", textContent: [ago(b.last), b.country].filter(Boolean).join(" · ") }),
+      b.genres.length ? el("div", { className: "tags", textContent: b.genres.slice(0, 5).join(", ") }) : "")));
 }
 function draw() {
   const q = $("q").value.trim().toLowerCase(), g = $("genre").value, c = $("country").value, s = $("sort").value;
@@ -154,7 +100,7 @@ function draw() {
   hits.sort(s === "name" ? (x, y) => x.name.localeCompare(y.name) : (x, y) => y[s] - x[s]);
   $("list").replaceChildren(...hits.map(row));
   $("count").textContent = hits.length ? `${hits.length} ${hits.length === 1 ? "blog" : "blogs"}. Tap one to open it in Hype Machine.` : "No blogs match. Clear the search or pick another genre or country.";
-  try { localStorage.setItem("filters", JSON.stringify([g, c, s])); } catch {}
+  try { localStorage.setItem("view", JSON.stringify([g, c, s])); } catch {}
 }
 function fill(id, values) {
   const n = {};
@@ -171,7 +117,7 @@ async function start() {
     fill("genre", blogs.flatMap(b => b.genres));
     fill("country", blogs.map(b => b.country));
     try {
-      (JSON.parse(localStorage.getItem("filters")) || []).forEach((v, i) => {
+      (JSON.parse(localStorage.getItem("view")) || []).forEach((v, i) => {
         const s = $(FILTERS[i]);
         if ([...s.options].some(o => o.value === v)) s.value = v;
       });

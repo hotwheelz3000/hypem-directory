@@ -2,7 +2,7 @@
 
 Hype Machine refuses quick bursts of requests, so this asks slowly, checks
 each genre about once a week, and stops at the first refusal. Whatever is left
-is picked up on the next daily run. Songs are loaded live by index.html.
+is picked up on the next daily run.
 """
 import json, os, re, sys, time
 from urllib.parse import quote, quote_plus
