@@ -7,7 +7,5 @@ jobs:
     steps:
       - run: |
           g(){ echo "=== $1"; curl -sS -A "hypem-directory (personal, daily)" -H "Origin: https://hotwheelz3000.github.io" -D h -o o "$1"; grep -iE '^(HTTP|access-control|retry|x-rate|server|content-type|cf-|location)' h; wc -c < o; }
-          g "https://api.hypem.com/v2/blogs/8/tracks?page=1&count=8"; head -c 300 o; echo; sleep 15
-          for p in /1 /2 /3; do g "https://hypem.com/sites/tags/electronic$p"; grep -oE '/site/[^"]+/[0-9]+"' o | sort -u | tr '\n' ' '; grep -o 'Show More.\{0,80\}' o | head -3; sleep 15; done
-          g "https://api.hypem.com/v2/tracks?sort=latest&page=1&count=400"; python3 -c "
-          import json;d=json.load(open('o'));print(len(d),len({t['siteid'] for t in d}),d[0]['dateposted'],d[-1]['dateposted'])"
+          g "https://hypem.com/sites/tags/electronic"; grep -o '.\{0,500\}Show More' o; grep -oE '<script[^>]+src="[^"]+"' o; sleep 12
+          for j in $(grep -oE 'src="[^"]+\.js[^"]*"' o | cut -d'"' -f2 | grep -iE 'hypem|^/' | head -4); do case $j in //*) j=https:$j;; /*) j=https://hypem.com$j;; esac; g "$j"; grep -oE '.{0,250}(show_more_sites|load_more_sites|more_sites|/sites/|inc/sites|sites_more).{0,250}' o | head -12; sleep 12; done
