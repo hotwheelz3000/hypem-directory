@@ -1,0 +1,4 @@
+.DS_Store
+/.build
+/xtool
+__pycache__/

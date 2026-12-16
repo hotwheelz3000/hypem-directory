@@ -1,0 +1,9 @@
+version: 1
+bundleID: com.hotwheelz3000.BlogDirectory
+product: BlogDirectory
+infoPath: BlogDirectory-Info.plist
+iconPath: Resources/AppIcon.png
+resources:
+  - Resources/Barlow-Regular.ttf
+  - Resources/Barlow-Medium.ttf
+  - Resources/Barlow-SemiBold.ttf
