@@ -79,7 +79,8 @@ footer{color:var(--dim);font-size:13px;margin-top:20px}
 "use strict";
 const $ = id => document.getElementById(id);
 const FILTERS = ["genre", "country", "sort"];
-let blogs = [], songs = null;
+const songs = new Map();
+let blogs = [];
 
 function el(tag, props, ...kids) {
   const e = Object.assign(document.createElement(tag), props);
@@ -105,14 +106,15 @@ function ago(t) {
 const appLink = b => `https://hypem.com/site/${b.slug}/${b.id}`;
 
 function songRow(b, s) {
-  const q = encodeURIComponent(`${s.artist} ${s.title}`);
+  const q = encodeURIComponent(`${s.artist || ""} ${s.title || ""}`);
   const li = el("li", { className: "song" },
-    el("a", { href: appLink(b) }, picture(s.art),
+    el("a", { href: appLink(b) }, picture(s.thumb_url || ""),
       el("span", { className: "txt" },
-        el("div", { className: "t", textContent: s.title }),
-        el("div", { className: "a", textContent: s.artist }))));
-  if (s.on.includes("sp")) li.append(el("a", { className: "alt", href: `https://open.spotify.com/search/${q}`, textContent: "Spotify", ariaLabel: `Search Spotify for ${s.title}` }));
-  if (s.on.includes("am")) li.append(el("a", { className: "alt", href: `https://music.apple.com/us/search?term=${q}`, textContent: "Apple", ariaLabel: `Search Apple Music for ${s.title}` }));
+        el("div", { className: "t", textContent: s.title || "Untitled" }),
+        el("div", { className: "a", textContent: s.artist || "Unknown artist" }))));
+  const on = s.rel_tracks || [];
+  if (on.includes("sp")) li.append(el("a", { className: "alt", href: `https://open.spotify.com/search/${q}`, textContent: "Spotify", ariaLabel: `Search Spotify for ${s.title}` }));
+  if (on.includes("am")) li.append(el("a", { className: "alt", href: `https://music.apple.com/us/search?term=${q}`, textContent: "Apple", ariaLabel: `Search Apple Music for ${s.title}` }));
   return li;
 }
 async function toggle(b, li, btn) {
@@ -123,13 +125,13 @@ async function toggle(b, li, btn) {
   const box = el("ul", { className: "songs" }, el("li", { className: "note", textContent: "Loading songs" }));
   li.append(box);
   try {
-    if (!songs) {
-      const r = await fetch("songs.json");
+    if (!songs.has(b.id)) {
+      const r = await fetch(`https://api.hypem.com/v2/blogs/${b.id}/tracks?page=1&count=12`);
       if (!r.ok) throw new Error(r.status);
-      songs = await r.json();
+      songs.set(b.id, await r.json());
     }
-    const rows = (songs[b.id] || []).map(s => songRow(b, s));
-    box.replaceChildren(...(rows.length ? rows : [el("li", { className: "note", textContent: "No recent songs saved. Tap the blog to see it in the app." })]));
+    const rows = songs.get(b.id).map(s => songRow(b, s));
+    box.replaceChildren(...(rows.length ? rows : [el("li", { className: "note", textContent: "No recent songs listed. Tap the blog to see it in the app." })]));
   } catch {
     box.replaceChildren(el("li", { className: "note", textContent: "Songs didn't load. Close this and try again." }));
   }
